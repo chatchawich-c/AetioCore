@@ -94,7 +94,12 @@ pub fn parse_formula(input: &str) -> Result<CausalGraphIR, String> {
             for t in &terms {
                 push_unique(&mut all_referenced, &t.name);
             }
-            merge_measurement(&mut measurements, latent, MeasurementKind::Reflective, terms);
+            merge_measurement(
+                &mut measurements,
+                latent,
+                MeasurementKind::Reflective,
+                terms,
+            );
         } else if let Some((lhs, rhs)) = line.split_once("<~") {
             let latent = lhs.trim().to_string();
             if latent_set.insert(latent.clone()) {
@@ -133,7 +138,11 @@ pub fn parse_formula(input: &str) -> Result<CausalGraphIR, String> {
                 });
             }
         } else {
-            return Err(format!("Line {}: Syntax error near '{}'", line_no + 1, line));
+            return Err(format!(
+                "Line {}: Syntax error near '{}'",
+                line_no + 1,
+                line
+            ));
         }
     }
 
@@ -240,7 +249,10 @@ fn parse_single_term(raw: &str, line_no: usize) -> Result<Term, String> {
     };
 
     if name.is_empty() {
-        return Err(format!("Line {}: Empty variable name in '{}'", line_no, raw));
+        return Err(format!(
+            "Line {}: Empty variable name in '{}'",
+            line_no, raw
+        ));
     }
 
     Ok(Term {

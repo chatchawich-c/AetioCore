@@ -218,10 +218,14 @@ fn emit_lean4(n_vars: usize, n_edges: usize, sigma_min_eig: f64, is_acyclic: boo
     .emit_lean4()
 }
 
-
 #[pyfunction]
 #[pyo3(signature = (cols, xi_threshold=0.2, tn_threshold=0.1))]
-fn discover_rank_dag(py: Python<'_>, cols: Vec<Vec<f64>>, xi_threshold: f64, tn_threshold: f64) -> Vec<(usize, usize, f64, f64, f64)> {
+fn discover_rank_dag(
+    py: Python<'_>,
+    cols: Vec<Vec<f64>>,
+    xi_threshold: f64,
+    tn_threshold: f64,
+) -> Vec<(usize, usize, f64, f64, f64)> {
     py.allow_threads(|| {
         sem_pls::chatterjee_dag::discover_rank_dag(&cols, xi_threshold, tn_threshold)
             .into_iter()

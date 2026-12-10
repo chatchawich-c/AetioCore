@@ -380,11 +380,7 @@ fn run_pls_core_from_corr(
             loadings.push(weights[k].iter().map(|&w| w * factor).collect());
         } else {
             let lvec: Vec<f64> = (0..m)
-                .map(|a| {
-                    (0..m)
-                        .map(|b| block_corrs[k][(a, b)] * weights[k][b])
-                        .sum()
-                })
+                .map(|a| (0..m).map(|b| block_corrs[k][(a, b)] * weights[k][b]).sum())
                 .collect();
             loadings.push(lvec);
         }
@@ -504,7 +500,12 @@ pub fn fit_pls<T: SemFloat>(
     let edges: Vec<(usize, usize)> = ir
         .structural_edges
         .iter()
-        .filter_map(|e| Some((*latent_idx.get(e.from.as_str())?, *latent_idx.get(e.to.as_str())?)))
+        .filter_map(|e| {
+            Some((
+                *latent_idx.get(e.from.as_str())?,
+                *latent_idx.get(e.to.as_str())?,
+            ))
+        })
         .collect();
 
     let r_obs = sample_correlation(data, &selected_cols, None);
@@ -517,13 +518,11 @@ pub fn fit_pls<T: SemFloat>(
             .into_par_iter()
             .map(|b_idx| {
                 let mut seed = 0x5EED_CAFE_u64 ^ ((b_idx as u64).wrapping_mul(0x9E37_79B9));
-                let row_idx: Vec<usize> = (0..n)
-                    .map(|_| (next_u64(&mut seed) as usize) % n)
-                    .collect();
+                let row_idx: Vec<usize> =
+                    (0..n).map(|_| (next_u64(&mut seed) as usize) % n).collect();
                 let rb = sample_correlation(data, &selected_cols, Some(&row_idx));
-                let out = run_pls_core_from_corr(
-                    &rb, &blocks, &kinds, &edges, consistent, max_iter, tol,
-                );
+                let out =
+                    run_pls_core_from_corr(&rb, &blocks, &kinds, &edges, consistent, max_iter, tol);
                 out.path_vals.into_iter().map(|(_, _, v)| v).collect()
             })
             .collect();
@@ -531,11 +530,8 @@ pub fn fit_pls<T: SemFloat>(
         let mut ses = vec![0.0_f64; n_paths];
         for p in 0..n_paths {
             let mean: f64 = samples.iter().map(|s| s[p]).sum::<f64>() / (n_boot as f64);
-            let var: f64 = samples
-                .iter()
-                .map(|s| (s[p] - mean).powi(2))
-                .sum::<f64>()
-                / ((n_boot - 1) as f64);
+            let var: f64 =
+                samples.iter().map(|s| (s[p] - mean).powi(2)).sum::<f64>() / ((n_boot - 1) as f64);
             ses[p] = var.sqrt();
         }
         Some(ses)
@@ -624,7 +620,9 @@ pub fn fit_pls<T: SemFloat>(
                 }
                 s / (cnt as f64)
             };
-            let denom = (mono_avg(&blocks[i]) * mono_avg(&blocks[j])).sqrt().max(1e-12);
+            let denom = (mono_avg(&blocks[i]) * mono_avg(&blocks[j]))
+                .sqrt()
+                .max(1e-12);
             htmt.push((ir.latents[i].clone(), ir.latents[j].clone(), hetero / denom));
         }
     }

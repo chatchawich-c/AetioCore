@@ -237,8 +237,7 @@ impl Tape {
                     let s = g_out[(0, 0)];
                     if let Ok(llt) = sigma.cholesky(Side::Lower) {
                         let inv = llt.solve(&Mat::<f64>::identity(sigma.nrows(), sigma.ncols()));
-                        let scaled =
-                            Mat::from_fn(inv.nrows(), inv.ncols(), |i, j| inv[(j, i)] * s);
+                        let scaled = Mat::from_fn(inv.nrows(), inv.ncols(), |i, j| inv[(j, i)] * s);
                         grads[a.0] = &grads[a.0] + &scaled;
                     }
                 }

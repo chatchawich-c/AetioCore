@@ -14,7 +14,11 @@ pub struct DirectedEdgeScore {
 
 /// Discover scale-free directed causal edges among columns `cols[var][row]` using Chatterjee xi_n,
 /// asymmetric orientation `Delta_xi`, and conditional pruning `T_n`.
-pub fn discover_rank_dag(cols: &[Vec<f64>], xi_threshold: f64, tn_threshold: f64) -> Vec<DirectedEdgeScore> {
+pub fn discover_rank_dag(
+    cols: &[Vec<f64>],
+    xi_threshold: f64,
+    tn_threshold: f64,
+) -> Vec<DirectedEdgeScore> {
     let p = cols.len();
     let mut edges = Vec::new();
     for i in 0..p {
