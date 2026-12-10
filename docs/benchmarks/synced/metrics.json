@@ -1,43 +1,52 @@
 {
   "library": "AetioCore",
   "version": "0.1.6",
-  "peak_rss_mib": 196.09,
+  "peak_rss_mib": 195.94,
   "results": [
     {
       "tier": "Tier I: Synthetic",
       "suite": "do(LX)-Intervention",
       "engine": "aetiocore-sem",
-      "fit_ms": 7.841,
-      "infer_p50_ms": 0.007,
-      "infer_p99_ms": 0.008,
+      "fit_ms": 5.625,
+      "infer_p50_ms": 0.006,
+      "infer_p99_ms": 0.007,
       "metric": "Intervention_RMSE=0.1470, ATE_Error=0.0000, conv=1e-6"
     },
     {
       "tier": "Tier I: Synthetic",
       "suite": "do(LX)-Intervention",
       "engine": "aetiocore-sem-dl",
-      "fit_ms": 21.583,
+      "fit_ms": 17.482,
       "infer_p50_ms": 0.006,
-      "infer_p99_ms": 0.007,
+      "infer_p99_ms": 0.006,
       "metric": "Intervention_RMSE=0.1470, ATE_Error=0.0000"
     },
     {
       "tier": "Tier I: Synthetic",
       "suite": "do(LX)-Intervention",
       "engine": "XGBoost",
-      "fit_ms": 70.61,
-      "infer_p50_ms": 0.402,
-      "infer_p99_ms": 0.542,
+      "fit_ms": 47.232,
+      "infer_p50_ms": 0.723,
+      "infer_p99_ms": 1.404,
       "metric": "Intervention_RMSE=1.0990, ATE_Error=0.5208"
     },
     {
       "tier": "Tier I: Synthetic",
       "suite": "do(LX)-Intervention",
       "engine": "NGBoost",
-      "fit_ms": 590.652,
-      "infer_p50_ms": 18.46,
-      "infer_p99_ms": 25.76,
+      "fit_ms": 528.434,
+      "infer_p50_ms": 18.719,
+      "infer_p99_ms": 21.983,
       "metric": "Intervention_RMSE=4.4899, ATE_Error=3.4525"
+    },
+    {
+      "tier": "Tier I: Synthetic",
+      "suite": "Chatterjee-Rank-DAG",
+      "engine": "AetioCore (Chatterjee-xi)",
+      "fit_ms": 0.0,
+      "infer_p50_ms": 0.422,
+      "infer_p99_ms": 0.475,
+      "metric": "xi=0.9851, Delta_xi=0.7004, MonotoneErr=0.0e+00"
     }
   ]
 }

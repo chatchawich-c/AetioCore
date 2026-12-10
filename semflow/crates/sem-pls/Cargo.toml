@@ -8,3 +8,4 @@ faer.workspace = true
 rayon.workspace = true
 sem-traits = { path = "../sem-traits" }
 sem-dsl = { path = "../sem-dsl" }
+core-nonparam = { git = "https://github.com/chatchawich-c/CoreHub.git", tag = "v0.1.3" }

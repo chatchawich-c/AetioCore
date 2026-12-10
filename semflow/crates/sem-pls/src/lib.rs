@@ -4,6 +4,8 @@ use sem_dsl::{CausalGraphIR, MeasurementKind};
 use sem_traits::{MatrixView, SemFloat};
 use std::collections::HashMap;
 
+pub mod chatterjee_dag;
+
 #[derive(Debug, Clone)]
 pub struct PathEstimate {
     pub from: String,

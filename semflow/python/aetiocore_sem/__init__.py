@@ -35,3 +35,4 @@ __all__ = [
     "fit_pls_f64",
     "validate_dsl",
 ]
+from ._core import discover_rank_dag, rank_dependence_pair
