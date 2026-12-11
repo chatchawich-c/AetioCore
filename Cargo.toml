@@ -28,6 +28,7 @@ authors = ["Chatchawich Chaihong <6610130021@email.psu.ac.th>"]
 repository = "https://github.com/chatchawich-c/AetioCore"
 
 [workspace.dependencies]
+icso-core = { git = "https://github.com/chatchawich-c/icso-core.git", tag = "v0.1.0", default-features = false }
 faer = "0.20"
 rayon = "1.10"
 libm = "0.2"
