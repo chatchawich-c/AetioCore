@@ -8,7 +8,7 @@ pub struct CsrMatrix {
     pub ncols: usize,
     pub row_ptr: Vec<usize>, // ความยาว nrows + 1
     pub col_idx: Vec<usize>, // ความยาว nnz
-    pub values: Vec<f64>,  // ความยาว nnz
+    pub values: Vec<f64>,    // ความยาว nnz
 }
 
 impl CsrMatrix {
@@ -57,7 +57,11 @@ impl CsrMatrix {
     /// คูณเมทริกซ์ CSR กับเวกเตอร์ y = W * x แบบขนานด้วย rayon
     pub fn matvec(&self, x: &[f64]) -> Result<Vec<f64>, String> {
         if x.len() != self.ncols {
-            return Err(format!("CSR matvec dim mismatch: got {}, expected {}", x.len(), self.ncols));
+            return Err(format!(
+                "CSR matvec dim mismatch: got {}, expected {}",
+                x.len(),
+                self.ncols
+            ));
         }
         let out: Vec<f64> = (0..self.nrows)
             .into_par_iter()
@@ -227,7 +231,10 @@ impl Purified2DInteraction {
     #[inline]
     fn rbf_weights(x: f64, grid: &[f64], bw: f64) -> Vec<f64> {
         let inv_2s2 = -0.5 / (bw * bw);
-        let mut raw: Vec<f64> = grid.iter().map(|&gk| ((x - gk).powi(2) * inv_2s2).exp()).collect();
+        let mut raw: Vec<f64> = grid
+            .iter()
+            .map(|&gk| ((x - gk).powi(2) * inv_2s2).exp())
+            .collect();
         let sum: f64 = raw.iter().sum();
         if sum > 1e-15 {
             for w in &mut raw {
@@ -347,14 +354,8 @@ mod tests {
     #[test]
     fn test_csr_spatial_stability_bound() {
         // กราฟวงแหวน 3 โหนด (0 -> 1 -> 2 -> 0)
-        let csr = CsrMatrix::from_csr(
-            3,
-            3,
-            vec![0, 1, 2, 3],
-            vec![1, 2, 0],
-            vec![2.0, 4.0, 0.5],
-        )
-        .unwrap();
+        let csr = CsrMatrix::from_csr(3, 3, vec![0, 1, 2, 3], vec![1, 2, 0], vec![2.0, 4.0, 0.5])
+            .unwrap();
         let mut sp = SpatialCoupling::new(csr, true, 5.0);
         // แม้ rho_tilde = 5.0 แต่ tanh(5.0) < 1.0 และไม่เกิด NaN/Inf
         assert!(sp.rho() > 0.999 && sp.rho() < 1.0);
@@ -371,14 +372,24 @@ mod tests {
     #[test]
     fn test_anova_purified_2d_zero_marginal() {
         let u: Vec<f64> = (-50..=50).map(|i| (i as f64) * 0.04).collect();
-        let v: Vec<f64> = (-50..=50).map(|i| ((i * 7) % 101 - 50) as f64 * 0.04).collect();
+        let v: Vec<f64> = (-50..=50)
+            .map(|i| ((i * 7) % 101 - 50) as f64 * 0.04)
+            .collect();
         let mut p2d = Purified2DInteraction::new("U".into(), "V".into(), &u, &v, 5);
         p2d.weights = (0..25).map(|i| ((i as f64) - 12.0) * 0.05).collect();
         p2d.recompute_anova_purification();
 
-        let mean_over_u: f64 = p2d.grid_u.iter().map(|&gu| p2d.eval_purified(gu, 0.0)).sum::<f64>()
+        let mean_over_u: f64 = p2d
+            .grid_u
+            .iter()
+            .map(|&gu| p2d.eval_purified(gu, 0.0))
+            .sum::<f64>()
             / (p2d.grid_u.len() as f64);
-        let mean_over_v: f64 = p2d.grid_v.iter().map(|&gv| p2d.eval_purified(0.0, gv)).sum::<f64>()
+        let mean_over_v: f64 = p2d
+            .grid_v
+            .iter()
+            .map(|&gv| p2d.eval_purified(0.0, gv))
+            .sum::<f64>()
             / (p2d.grid_v.len() as f64);
         assert!(mean_over_u.abs() < 0.15);
         assert!(mean_over_v.abs() < 0.15);

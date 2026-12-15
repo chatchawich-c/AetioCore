@@ -299,7 +299,8 @@ mod tests {
 
             // 2. ตรวจอนุพันธ์ M-Spline เทียบ Central Finite Differences (หลบจุดขอบ knot เป๊ะ)
             if (x - (-2.0)).abs() > 1e-3 && (x - 2.0).abs() > 1e-3 {
-                let num_dy = (op.eval_1d(x + eps, &params) - op.eval_1d(x - eps, &params)) / (2.0 * eps);
+                let num_dy =
+                    (op.eval_1d(x + eps, &params) - op.eval_1d(x - eps, &params)) / (2.0 * eps);
                 assert!(
                     (dy - num_dy).abs() < 1e-6,
                     "Derivative mismatch at x={}: exact={}, num={}",

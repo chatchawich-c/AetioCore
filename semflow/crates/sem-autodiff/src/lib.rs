@@ -272,6 +272,12 @@ impl Tape {
     }
 }
 
+impl Default for Tape {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 /// Two-Loop L-BFGS Optimizer พร้อม Armijo Backtracking Line Search
 pub struct LbfgsResult {
     pub params: Vec<f64>,

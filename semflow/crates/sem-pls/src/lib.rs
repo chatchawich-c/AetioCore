@@ -1,9 +1,11 @@
+#![allow(clippy::manual_div_ceil, clippy::needless_range_loop)]
 use faer::prelude::*;
 use rayon::prelude::*;
 use sem_dsl::{CausalGraphIR, MeasurementKind};
 use sem_traits::{MatrixView, SemFloat};
 use std::collections::HashMap;
 
+pub mod causal_jnf;
 pub mod chatterjee_dag;
 
 #[derive(Debug, Clone)]

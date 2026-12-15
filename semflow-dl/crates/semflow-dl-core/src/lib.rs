@@ -95,7 +95,13 @@ fn fit_measurement_anchors<T: SemFloat>(
     ir: &CausalGraphIR,
     data: MatrixView<'_, T>,
     col_names: &[String],
-) -> Result<(HashMap<String, MeasurementAnchor>, HashMap<String, Vec<f64>>), String> {
+) -> Result<
+    (
+        HashMap<String, MeasurementAnchor>,
+        HashMap<String, Vec<f64>>,
+    ),
+    String,
+> {
     let n = data.nrows();
     let col_map: HashMap<&str, usize> = col_names
         .iter()
@@ -141,7 +147,11 @@ fn fit_measurement_anchors<T: SemFloat>(
                     sq += (v - mu).powi(2);
                 }
             }
-            let sd = if cnt > 1 { (sq / (cnt as f64)).sqrt().max(1e-12) } else { 1.0 };
+            let sd = if cnt > 1 {
+                (sq / (cnt as f64)).sqrt().max(1e-12)
+            } else {
+                1.0
+            };
             means[j] = mu;
             stds[j] = sd;
             for r in 0..n {
@@ -250,7 +260,11 @@ pub fn transform_latents<T: SemFloat>(
 }
 
 /// สร้าง EdgeOperator ตาม metadata ในสูตร เช่น [edge=ispline, sign=+1, knots=6]
-fn build_edge_operator(constraints: &[Constraint], parent_vals: &[f64], default_knots: usize) -> EdgeOperator {
+fn build_edge_operator(
+    constraints: &[Constraint],
+    parent_vals: &[f64],
+    default_knots: usize,
+) -> EdgeOperator {
     let mut edge_kind = "ispline".to_string();
     let mut sign = 1.0_f64;
     let mut has_mono = false;
@@ -275,7 +289,9 @@ fn build_edge_operator(constraints: &[Constraint], parent_vals: &[f64], default_
 
     match edge_kind.as_str() {
         "linear" => EdgeOperator::Linear,
-        "bspline" if !has_mono => EdgeOperator::FreeBSpline(SplineBasis::from_quantiles(parent_vals, knots, 3)),
+        "bspline" if !has_mono => {
+            EdgeOperator::FreeBSpline(SplineBasis::from_quantiles(parent_vals, knots, 3))
+        }
         _ => EdgeOperator::MonotonicISpline {
             sign,
             basis: SplineBasis::from_quantiles(parent_vals, knots, 3),
@@ -420,7 +436,8 @@ pub fn fit_whitebox_sem<T: SemFloat>(
                         grad[off] += scale * g0;
                         for k in 0..basis.n_basis {
                             let gk: f64 = (0..n).map(|r| res[r] * bmat[r][k]).sum();
-                            grad[off + 1 + k] += scale * gk + 2.0 * smooth_lambda * theta[off + 1 + k];
+                            grad[off + 1 + k] +=
+                                scale * gk + 2.0 * smooth_lambda * theta[off + 1 + k];
                             mse += smooth_lambda * theta[off + 1 + k].powi(2);
                         }
                     }
@@ -435,7 +452,8 @@ pub fn fit_whitebox_sem<T: SemFloat>(
                             let sk = spline::sigmoid(ak);
                             let gk: f64 = (0..n).map(|r| res[r] * bmat[r][k]).sum();
                             // Smooth L2 penalty บนค่าบวก wk กัน spline โค้งหักศอกที่ปลายหาง
-                            grad[off + 1 + k] += scale * sign * sk * gk + 2.0 * smooth_lambda * wk * sk;
+                            grad[off + 1 + k] +=
+                                scale * sign * sk * gk + 2.0 * smooth_lambda * wk * sk;
                             mse += smooth_lambda * wk * wk;
                         }
                     }
@@ -477,7 +495,11 @@ pub fn fit_whitebox_sem<T: SemFloat>(
 
         let ss_res: f64 = (0..n).map(|r| (y[r] - y_hat[r]).powi(2)).sum();
         let y_mean = y.iter().sum::<f64>() / n_f;
-        let ss_tot: f64 = y.iter().map(|&v| (v - y_mean).powi(2)).sum::<f64>().max(1e-12);
+        let ss_tot: f64 = y
+            .iter()
+            .map(|&v| (v - y_mean).powi(2))
+            .sum::<f64>()
+            .max(1e-12);
 
         intercepts.insert(target.clone(), centered_intercept);
         r_squared.insert(target.clone(), 1.0 - ss_res / ss_tot);
@@ -505,7 +527,9 @@ impl WhiteBoxModel {
             .ok_or_else(|| format!("Edge {} -> {} not found", from, to))?;
 
         let (lo, hi) = match &edge.operator {
-            EdgeOperator::FreeBSpline(b) | EdgeOperator::MonotonicISpline { basis: b, .. } => (b.lo, b.hi),
+            EdgeOperator::FreeBSpline(b) | EdgeOperator::MonotonicISpline { basis: b, .. } => {
+                (b.lo, b.hi)
+            }
             EdgeOperator::Linear => (-3.0, 3.0),
         };
         let pts = n_points.max(10);
@@ -568,7 +592,11 @@ impl WhiteBoxModel {
         let (actual, preds) = self.predict_latents(cal_data, col_names)?;
         for (target, y_hat) in preds {
             let y_true = &actual[&target];
-            let residuals: Vec<f64> = y_true.iter().zip(y_hat.iter()).map(|(a, b)| a - b).collect();
+            let residuals: Vec<f64> = y_true
+                .iter()
+                .zip(y_hat.iter())
+                .map(|(a, b)| a - b)
+                .collect();
             let mut cal = SplitConformalCalibrator::default();
             cal.calibrate(&residuals, alpha);
             self.calibrators.insert(target, cal);
@@ -654,7 +682,9 @@ impl WhiteBoxModel {
             let x_base = &base_latents[intervened_var];
             (0..n)
                 .map(|r| {
-                    dir_edge.operator.eval_1d(x_base[r] + delta, &dir_edge.params)
+                    dir_edge
+                        .operator
+                        .eval_1d(x_base[r] + delta, &dir_edge.params)
                         - dir_edge.operator.eval_1d(x_base[r], &dir_edge.params)
                 })
                 .sum::<f64>()
@@ -713,19 +743,14 @@ impl WhiteBoxModel {
         for r in 0..n {
             let mut pred = b0;
             for edge in &incoming {
-                pred += edge.operator.eval_1d(lat_map[&edge.from][r], &edge.params)
-                    - edge.mean_shift;
+                pred +=
+                    edge.operator.eval_1d(lat_map[&edge.from][r], &edge.params) - edge.mean_shift;
             }
             base_res[r] = pred - y_target[r];
         }
 
-        let mut p2d = Purified2DInteraction::new(
-            var_u.to_string(),
-            var_v.to_string(),
-            zu,
-            zv,
-            grid_size,
-        );
+        let mut p2d =
+            Purified2DInteraction::new(var_u.to_string(), var_v.to_string(), zu, zv, grid_size);
 
         for _ in 0..epochs {
             let mut current_res = vec![0.0_f64; n];
