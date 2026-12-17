@@ -1,6 +1,6 @@
 # AetioCore `v0.1.6`
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24568459.svg)](https://doi.org/10.5281/zenodo.24568459)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24568458.svg)](https://doi.org/10.5281/zenodo.24568458)
 [![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://chatchawich-c.github.io/AetioCore/)
 [![PyPI version](https://img.shields.io/pypi/v/aetiocore-sem.svg)](https://pypi.org/project/aetiocore-sem/)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-green.svg)](https://github.com/chatchawich-c/AetioCore)
