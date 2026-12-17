@@ -9,6 +9,17 @@ on:
     branches: [ main ]
     tags: [ "v*" ]
   workflow_dispatch:
+    inputs:
+      force_release:
+        description: "Force build & publish even if tag already exists"
+        required: false
+        type: boolean
+        default: false
+      skip_macos_arm64:
+        description: "Skip macos-latest (aarch64) job for fast release"
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   check-release:
@@ -32,7 +43,14 @@ jobs:
           VERSION=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["workspace"]["package"]["version"])')
           TAG="v${VERSION}"
           if git ls-remote --tags origin "refs/tags/${TAG}" | grep -q "${TAG}"; then
-            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            if [[ "${{ github.event_name }}" == "workflow_dispatch" && "${{ inputs.force_release }}" == "true" ]]; then
+              echo "Tag ${TAG} already exists; force_release=true -> proceeding without re-tagging."
+              echo "should_release=true" >> "$GITHUB_OUTPUT"
+              echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+            else
+              echo "Tag ${TAG} already exists; skipping release."
+              echo "should_release=false" >> "$GITHUB_OUTPUT"
+            fi
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -55,8 +73,6 @@ jobs:
             experimental: false
           - os: windows-latest
             experimental: false
-          - os: macos-latest
-            experimental: true
           - os: macos-15-intel
             experimental: true
     steps:
@@ -88,6 +104,42 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: wheels-${{ matrix.os }}
+          path: dist/*.whl
+
+  build-wheels-macos-arm64:
+    needs: [check-release]
+    if: ${{ needs.check-release.outputs.should_release == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.skip_macos_arm64) }}
+    runs-on: macos-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.check-release.outputs.tag }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: PyO3/maturin-action@v1
+        with:
+          command: build
+          args: --release --strip -o dist --manifest-path semflow/crates/sem-py/Cargo.toml
+      - uses: PyO3/maturin-action@v1
+        with:
+          command: build
+          args: --release --strip -o dist --manifest-path semflow-dl/crates/semflow-dl-py/Cargo.toml
+      - name: Verify wheel size (< 5 MiB)
+        shell: python
+        run: |
+          import glob, os, sys
+          wheels = glob.glob("dist/*.whl")
+          assert len(wheels) >= 2, f"Expected >=2 wheels, got {wheels}"
+          for w in wheels:
+              sz = os.path.getsize(w)
+              print(f"{os.path.basename(w)}: {sz} bytes")
+              if sz >= 5242880:
+                  sys.exit(f"ERROR: {w} is {sz} bytes (>= 5 MiB)")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels-macos-latest
           path: dist/*.whl
 
   publish:
