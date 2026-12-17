@@ -640,3 +640,153 @@ pub fn fit_pls<T: SemFloat>(
         htmt,
     })
 }
+
+/// Paper 90 Rényi-2 construct block rank diagnostic (`core_nonparam::entanglement_rank`).
+#[derive(Debug, Clone)]
+pub struct ConstructRankDiagnostic {
+    pub latent: String,
+    pub n_indicators: usize,
+    pub purity: f64,
+    pub rank_floor: usize,
+    pub recommended_rank: usize,
+}
+
+/// Combined PLS-SEM result paired with per-construct Rényi-2 auto-rank diagnostics.
+#[derive(Debug, Clone)]
+pub struct PlsAutoRankResult {
+    pub pls: PlsResult,
+    pub rank_diagnostics: Vec<ConstructRankDiagnostic>,
+}
+
+/// Compute matrix-free density purity and Paper 90 Rényi-2 rank floor on an indicator block.
+pub fn select_block_renyi2_rank<T: SemFloat>(
+    data: MatrixView<'_, T>,
+    global_cols: &[usize],
+    eps_k: f64,
+) -> (f64, usize) {
+    let m = global_cols.len();
+    let n = data.nrows().min(128);
+    if m == 0 || n == 0 {
+        return (1.0, 1);
+    }
+    let mut means = vec![0.0_f64; m];
+    for r in 0..n {
+        for (c, &gcol) in global_cols.iter().enumerate() {
+            means[c] += data.get(r, gcol);
+        }
+    }
+    for mu in &mut means {
+        *mu /= n as f64;
+    }
+    let mut stds = vec![0.0_f64; m];
+    for r in 0..n {
+        for (c, &gcol) in global_cols.iter().enumerate() {
+            let d = data.get(r, gcol) - means[c];
+            stds[c] += d * d;
+        }
+    }
+    for s in &mut stds {
+        *s = (*s / (n as f64)).sqrt().max(1e-12);
+    }
+
+    let mut row_major = vec![0.0_f64; n * m];
+    for r in 0..n {
+        for (c, &gcol) in global_cols.iter().enumerate() {
+            row_major[r * m + c] = (data.get(r, gcol) - means[c]) / stds[c];
+        }
+    }
+    let purity = core_nonparam::entanglement_rank::matrix_free_purity(&row_major, n, m);
+    let floor = core_nonparam::entanglement_rank::renyi2_rank_floor(purity, eps_k);
+    (purity, floor.min(m))
+}
+
+/// Optional Paper 90 auto-rank wrapper around [`fit_pls`].
+#[allow(clippy::too_many_arguments)]
+pub fn fit_pls_with_auto_rank<T: SemFloat>(
+    ir: &CausalGraphIR,
+    data: MatrixView<'_, T>,
+    col_names: &[String],
+    consistent: bool,
+    n_boot: usize,
+    max_iter: usize,
+    tol: f64,
+    auto_rank_eps: Option<f64>,
+) -> Result<PlsAutoRankResult, String> {
+    let pls = fit_pls(ir, data, col_names, consistent, n_boot, max_iter, tol)?;
+    let mut rank_diagnostics = Vec::new();
+    if let Some(eps_k) = auto_rank_eps {
+        let col_map: HashMap<&str, usize> = col_names
+            .iter()
+            .enumerate()
+            .map(|(i, c)| (c.as_str(), i))
+            .collect();
+        for blk in &ir.measurements {
+            let mut gcols = Vec::new();
+            for t in &blk.terms {
+                if let Some(&idx) = col_map.get(t.name.as_str()) {
+                    gcols.push(idx);
+                }
+            }
+            if !gcols.is_empty() {
+                let (purity, floor) = select_block_renyi2_rank(data, &gcols, eps_k);
+                rank_diagnostics.push(ConstructRankDiagnostic {
+                    latent: blk.latent.clone(),
+                    n_indicators: gcols.len(),
+                    purity,
+                    rank_floor: floor,
+                    recommended_rank: floor,
+                });
+            }
+        }
+    }
+    Ok(PlsAutoRankResult {
+        pls,
+        rank_diagnostics,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sem_dsl::parse_formula;
+
+    #[test]
+    fn test_p90_auto_rank_selector_and_pls_parity() {
+        // 64 rows x 6 cols: Rank-1 construct F1 (x1, x2, x3) -> Orthogonal Rank-2 construct F2 (y1, y2, y3)
+        let n = 64usize;
+        let ncols = 6usize;
+        let mut mat = vec![0.0_f64; n * ncols];
+        for r in 0..n {
+            let t = r as f64;
+            let f1 = (0.19 * t).sin();
+            let f2a = (0.31 * t).cos();
+            let f2b = (0.73 * t).sin(); // orthogonal mode inside F2
+            mat[r * ncols] = 1.0 * f1;
+            mat[r * ncols + 1] = 2.0 * f1;
+            mat[r * ncols + 2] = -1.5 * f1;
+            mat[r * ncols + 3] = 1.2 * f2a;
+            mat[r * ncols + 4] = 1.3 * f2b;
+            mat[r * ncols + 5] = 0.7 * f2a + 0.7 * f2b;
+        }
+        let view = MatrixView::new(&mat, n, ncols, sem_traits::MatrixLayout::RowMajor).unwrap();
+        let ir = parse_formula("F1 =~ x1 + x2 + x3\nF2 =~ y1 + y2 + y3\nF2 ~ F1").unwrap();
+        let names: Vec<String> = ["x1", "x2", "x3", "y1", "y2", "y3"]
+            .into_iter()
+            .map(String::from)
+            .collect();
+
+        let res =
+            fit_pls_with_auto_rank(&ir, view, &names, false, 0, 100, 1e-7, Some(0.05)).unwrap();
+        assert_eq!(res.rank_diagnostics.len(), 2);
+        let d_f1 = &res.rank_diagnostics[0];
+        let d_f2 = &res.rank_diagnostics[1];
+        assert!((d_f1.purity - 1.0).abs() < 1e-9);
+        assert_eq!(d_f1.recommended_rank, 1);
+        assert!(
+            d_f2.purity < 0.70,
+            "Orthogonal 2-mode block purity={}",
+            d_f2.purity
+        );
+        assert!(d_f2.recommended_rank >= 2);
+    }
+}

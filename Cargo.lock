@@ -73,9 +73,27 @@ checksum = "7e8f1e641542c07631228b1e0dc04b69ae3c1d58ef65d5691a439711d805c698"
 
 [[package]]
 name = "core-nonparam"
-version = "0.1.4"
-source = "git+https://github.com/chatchawich-c/CoreHub.git?tag=v0.1.4#246fe204ae2dcbc5cab7d79a7bb252541e988a80"
+version = "0.1.5"
+source = "git+https://github.com/chatchawich-c/CoreHub.git?tag=v0.1.5#3d0e1466d59e6b8057ca1f7b8a1e0a7c1d251859"
 dependencies = [
+ "libm",
+]
+
+[[package]]
+name = "core-ops"
+version = "0.1.5"
+source = "git+https://github.com/chatchawich-c/CoreHub.git?tag=v0.1.5#3d0e1466d59e6b8057ca1f7b8a1e0a7c1d251859"
+dependencies = [
+ "libm",
+]
+
+[[package]]
+name = "core-wavelet"
+version = "0.1.5"
+source = "git+https://github.com/chatchawich-c/CoreHub.git?tag=v0.1.5#3d0e1466d59e6b8057ca1f7b8a1e0a7c1d251859"
+dependencies = [
+ "core-nonparam",
+ "core-ops",
  "libm",
 ]
 
@@ -914,14 +932,14 @@ dependencies = [
 
 [[package]]
 name = "sem-autodiff"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "faer",
 ]
 
 [[package]]
 name = "sem-cb"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "faer",
  "rayon",
@@ -932,13 +950,15 @@ dependencies = [
 
 [[package]]
 name = "sem-dsl"
-version = "0.1.7"
+version = "0.1.8"
 
 [[package]]
 name = "sem-pls"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "core-nonparam",
+ "core-ops",
+ "core-wavelet",
  "faer",
  "rayon",
  "sem-dsl",
@@ -947,7 +967,7 @@ dependencies = [
 
 [[package]]
 name = "sem-py"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "numpy",
  "pyo3",
@@ -959,11 +979,11 @@ dependencies = [
 
 [[package]]
 name = "sem-traits"
-version = "0.1.7"
+version = "0.1.8"
 
 [[package]]
 name = "semflow-dl-core"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "rayon",
  "sem-autodiff",
@@ -973,7 +993,7 @@ dependencies = [
 
 [[package]]
 name = "semflow-dl-py"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "numpy",
  "pyo3",
